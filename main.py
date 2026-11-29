@@ -1,12 +1,12 @@
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from database import SessionLocal
-from models import Argument, Philosopher
-from schemas import ArgumentWithConnectionsSchema, PhilosopherSchema, PhilosopherWithArgumentsSchema
+from models import Argument, Philosopher, Writing
+from schemas import ArgumentWithConnectionsSchema, PhilosopherSchema, PhilosopherWithArgumentsSchema, WritingSchema
 
 app = FastAPI()
 
@@ -23,8 +23,24 @@ SessionDep = Annotated[Session, Depends(get_db)]
 
 
 @app.get("/philosophers", response_model=list[PhilosopherSchema])
-def get_all_philosophers(db: SessionDep):
+def get_philosophers(
+    db: SessionDep,
+    school: str | None = None,
+    country: str | None = None,
+    born_after: int | None = None,
+    died_before: int | None = None,
+):
     stmt = select(Philosopher)
+
+    if school is not None:
+        stmt = stmt.where(func.lower(Philosopher.school) == school.lower())
+    if country is not None:
+        stmt = stmt.where(func.lower(Philosopher.country) == country.lower())
+    if born_after is not None:
+        stmt = stmt.where(Philosopher.birth_year >= born_after)
+    if died_before is not None:
+        stmt = stmt.where(Philosopher.death_year <= died_before)
+
     return db.scalars(stmt).all()
 
 
@@ -42,3 +58,11 @@ def get_argument_relations(argument_id: int, db: SessionDep):
     if argument is None:
         raise HTTPException(status_code=404, detail="Argument not found")
     return argument
+
+
+@app.get("/writings/{writing_id}", response_model=WritingSchema)
+def get_writing(writing_id: int, db: SessionDep):
+    writing = db.get(Writing, writing_id)
+    if writing is None:
+        raise HTTPException(status_code=404, detail="Writing not found")
+    return writing

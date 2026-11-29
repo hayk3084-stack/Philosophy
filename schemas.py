@@ -12,9 +12,7 @@ class PhilosopherSummarySchema(BaseSchema):
     name: str
 
 
-class PhilosopherSchema(BaseSchema):
-    id: int
-    name: str
+class PhilosopherSchema(PhilosopherSummarySchema):
     country: str
     school: str
     birth_year: int
@@ -22,15 +20,16 @@ class PhilosopherSchema(BaseSchema):
     catch_phrase: str | None
 
 
-class ArgumentSchema(BaseSchema):
+class ArgumentBaseSchema(BaseSchema):
     id: int
     name: str
+
+
+class ArgumentSchema(ArgumentBaseSchema):
     description: str
 
 
-class ArgumentSummarySchema(BaseSchema):
-    id: int
-    name: str
+class ArgumentSummarySchema(ArgumentBaseSchema):
     philosopher: PhilosopherSummarySchema
 
 
@@ -51,3 +50,12 @@ class PhilosopherWithArgumentsSchema(PhilosopherSchema):
 class ArgumentWithConnectionsSchema(ArgumentSchema):
     incoming: list[IncomingConnectionSchema]
     outgoing: list[OutgoingConnectionSchema]
+
+
+class WritingSchema(BaseSchema):
+    id: int
+    title: str
+    kind: str
+    publish_year: int
+    philosopher: PhilosopherSummarySchema
+    arguments: list[ArgumentBaseSchema]

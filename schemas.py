@@ -52,10 +52,13 @@ class ArgumentWithConnectionsSchema(ArgumentSchema):
     outgoing: list[OutgoingConnectionSchema]
 
 
-class WritingSchema(BaseSchema):
+class WritingBaseSchema(BaseSchema):
     id: int
     title: str
     kind: str
     publish_year: int
     philosopher: PhilosopherSummarySchema
+
+
+class WritingSchema(WritingBaseSchema):
     arguments: list[ArgumentBaseSchema]

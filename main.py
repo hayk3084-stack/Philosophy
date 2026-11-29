@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from database import SessionLocal
 from models import Argument, Philosopher, Writing
-from schemas import ArgumentWithConnectionsSchema, PhilosopherSchema, PhilosopherWithArgumentsSchema, WritingSchema
+from schemas import ArgumentWithConnectionsSchema, PhilosopherSchema, PhilosopherWithArgumentsSchema, WritingBaseSchema, WritingSchema
 
 app = FastAPI()
 
@@ -41,7 +41,7 @@ def get_philosophers(
     if died_before is not None:
         stmt = stmt.where(Philosopher.death_year <= died_before)
 
-    return db.scalars(stmt).all()
+    return db.scalars(stmt.order_by(Philosopher.birth_year, Philosopher.name)).all()
 
 
 @app.get("/philosophers/{philosopher_id}", response_model=PhilosopherWithArgumentsSchema)
@@ -58,6 +58,28 @@ def get_argument_relations(argument_id: int, db: SessionDep):
     if argument is None:
         raise HTTPException(status_code=404, detail="Argument not found")
     return argument
+
+
+@app.get("/writings", response_model=list[WritingBaseSchema])
+def get_writings(
+    db: SessionDep,
+    title: str | None = None,
+    kind: str | None = None,
+    publish_year: int | None = None,
+    philosopher_id: int | None = None,
+):
+    stmt = select(Writing)
+
+    if title is not None:
+        stmt = stmt.where(func.lower(Writing.title) == title.lower())
+    if kind is not None:
+        stmt = stmt.where(func.lower(Writing.kind) == kind.lower())
+    if publish_year is not None:
+        stmt = stmt.where(Writing.publish_year == publish_year)
+    if philosopher_id is not None:
+        stmt = stmt.where(Writing.philosopher_id == philosopher_id)
+
+    return db.scalars(stmt.order_by(Writing.publish_year, Writing.title)).all()
 
 
 @app.get("/writings/{writing_id}", response_model=WritingSchema)

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from database import SessionLocal
 from models import Argument, Philosopher, Writing
-from schemas import ArgumentWithConnectionsSchema, PhilosopherSchema, PhilosopherWithArgumentsSchema, WritingBaseSchema, WritingSchema
+from schemas import ArgumentCreateSchema, ArgumentSchema, ArgumentWithConnectionsSchema, PhilosopherSchema, PhilosopherWithArgumentsSchema, WritingBaseSchema, WritingSchema
 
 app = FastAPI()
 
@@ -88,3 +88,13 @@ def get_writing(writing_id: int, db: SessionDep):
     if writing is None:
         raise HTTPException(status_code=404, detail="Writing not found")
     return writing
+
+
+@app.post("/arguments", response_model=ArgumentSchema, status_code=201)
+def create_argument(argument: ArgumentCreateSchema, db: SessionDep):
+    db_argument = Argument(**argument.model_dump())
+    db.add(db_argument)
+    db.commit()
+    db.refresh(db_argument)
+
+    return db_argument

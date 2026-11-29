@@ -62,3 +62,10 @@ class WritingBaseSchema(BaseSchema):
 
 class WritingSchema(WritingBaseSchema):
     arguments: list[ArgumentBaseSchema]
+
+class ArgumentCreateSchema(BaseModel):
+    name: str
+    description: str
+    philosopher_id: int
+    writing_id: int | None = None
+

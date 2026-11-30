@@ -6,8 +6,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import SessionLocal
-from models import Argument, Philosopher, Writing
-from schemas import ArgumentCreateSchema, ArgumentSchema, ArgumentWithConnectionsSchema, PhilosopherSchema, PhilosopherWithArgumentsSchema, WritingBaseSchema, WritingSchema
+from models import Argument, ArgumentsConnection, Philosopher, Writing
+from schemas import ArgumentCreateSchema, ArgumentSchema, ArgumentWithConnectionsSchema, ConnectionCreateSchema, ConnectionSchema, PhilosopherSchema, PhilosopherWithArgumentsSchema, WritingBaseSchema, WritingSchema
 
 app = FastAPI()
 
@@ -115,3 +115,26 @@ def create_argument(argument: ArgumentCreateSchema, db: SessionDep):
     db.refresh(db_argument)
 
     return db_argument
+
+
+@app.post("/connections", response_model=ConnectionSchema, status_code=201)
+def create_connection(db: SessionDep, connection: ConnectionCreateSchema):
+    if connection.source_arg_id == connection.target_arg_id:
+        raise HTTPException(status_code=422, detail="An argument can't be connected to itself")
+
+    if db.get(Argument, connection.source_arg_id) is None:
+        raise HTTPException(status_code=404, detail="Source argument not found")
+    if db.get(Argument, connection.target_arg_id) is None:
+        raise HTTPException(status_code=404, detail="Target argument not found")
+
+    db_connection = ArgumentsConnection(**connection.model_dump())
+    db.add(db_connection)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="This connection already exists")
+
+    db.refresh(db_connection)
+
+    return db_connection

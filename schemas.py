@@ -63,9 +63,22 @@ class WritingBaseSchema(BaseSchema):
 class WritingSchema(WritingBaseSchema):
     arguments: list[ArgumentBaseSchema]
 
+
 class ArgumentCreateSchema(BaseModel):
     name: str
     description: str
     philosopher_id: int
     writing_id: int | None = None
 
+
+class ConnectionCreateSchema(BaseModel):
+    source_arg_id: int
+    relation_type: RelationType
+    target_arg_id: int
+
+
+class ConnectionSchema(BaseSchema):
+    id: int
+    source_arg_id: int
+    relation_type: RelationType
+    target_arg_id: int

@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import SessionLocal
@@ -92,9 +93,25 @@ def get_writing(writing_id: int, db: SessionDep):
 
 @app.post("/arguments", response_model=ArgumentSchema, status_code=201)
 def create_argument(argument: ArgumentCreateSchema, db: SessionDep):
+    philosopher = db.get(Philosopher, argument.philosopher_id)
+    if philosopher is None:
+        raise HTTPException(status_code=404, detail="Philosopher not found")
+
+    if argument.writing_id is not None:
+        writing = db.get(Writing, argument.writing_id)
+        if writing is None:
+            raise HTTPException(status_code=404, detail="Writing not found")
+        if writing.philosopher_id != argument.philosopher_id:
+            raise HTTPException(status_code=422, detail="Writing belongs to a different philosopher")
+
     db_argument = Argument(**argument.model_dump())
     db.add(db_argument)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Philosopher can't have two arguments with the same name")
+
     db.refresh(db_argument)
 
     return db_argument

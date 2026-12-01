@@ -1,13 +1,13 @@
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, null, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import SessionLocal
 from models import Argument, ArgumentsConnection, Philosopher, Writing
-from schemas import ArgumentCreateSchema, ArgumentSchema, ArgumentWithConnectionsSchema, ConnectionCreateSchema, ConnectionSchema, PhilosopherSchema, PhilosopherWithArgumentsSchema, WritingBaseSchema, WritingSchema
+from schemas import ArgumentCreateSchema, ArgumentSchema, ArgumentUpdateSchema, ArgumentWithConnectionsSchema, ConnectionCreateSchema, ConnectionSchema, PhilosopherSchema, PhilosopherWithArgumentsSchema, WritingBaseSchema, WritingSchema
 
 app = FastAPI()
 
@@ -138,3 +138,35 @@ def create_connection(db: SessionDep, connection: ConnectionCreateSchema):
     db.refresh(db_connection)
 
     return db_connection
+
+
+@app.patch("/arguments/{argument_id}", response_model=ArgumentSchema)
+def update_argument(argument_id: int, update: ArgumentUpdateSchema, db: SessionDep):
+    argument = db.get(Argument, argument_id)
+    if argument is None:
+        raise HTTPException(status_code=404, detail="Argument not found")
+
+    data = update.model_dump(exclude_unset=True)
+    for field in ("name", "description"):
+        if field in data and data[field] is None:
+            raise HTTPException(status_code=422, detail=f"The {field} can't be empty")
+
+    if update.writing_id is not None:
+        writing = db.get(Writing, update.writing_id)
+        if writing is None:
+            raise HTTPException(status_code=404, detail="Writing not found")
+        if writing.philosopher_id != argument.philosopher_id:
+            raise HTTPException(status_code=422, detail="Writing belongs to a different philosopher")
+
+    for field, value in data.items():
+        setattr(argument, field, value)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="This philosopher already has an argument with this name")
+
+    db.refresh(argument)
+
+    return argument

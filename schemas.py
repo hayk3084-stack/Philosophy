@@ -82,3 +82,9 @@ class ConnectionSchema(BaseSchema):
     source_arg_id: int
     relation_type: RelationType
     target_arg_id: int
+
+
+class ArgumentUpdateSchema(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    writing_id: int | None = None

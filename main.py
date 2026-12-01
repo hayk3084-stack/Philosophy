@@ -171,6 +171,7 @@ def update_argument(argument_id: int, update: ArgumentUpdateSchema, db: SessionD
 
     return argument
 
+
 @app.delete("/arguments/{argument_id}", status_code=204)
 def delete_argument(argument_id: int, db: SessionDep):
     argument = db.get(Argument, argument_id)
@@ -178,4 +179,14 @@ def delete_argument(argument_id: int, db: SessionDep):
         raise HTTPException(status_code=404, detail="Argument not found")
 
     db.delete(argument)
+    db.commit()
+
+
+@app.delete("/connections/{connection_id}", status_code=204)
+def delete_connection(connection_id: int, db: SessionDep):
+    connection = db.get(ArgumentsConnection, connection_id)
+    if connection is None:
+        raise HTTPException(status_code=404, detail="Connection not found")
+
+    db.delete(connection)
     db.commit()

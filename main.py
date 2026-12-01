@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
-from sqlalchemy import func, null, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -170,3 +170,12 @@ def update_argument(argument_id: int, update: ArgumentUpdateSchema, db: SessionD
     db.refresh(argument)
 
     return argument
+
+@app.delete("/arguments/{argument_id}", status_code=204)
+def delete_argument(argument_id: int, db: SessionDep):
+    argument = db.get(Argument, argument_id)
+    if argument is None:
+        raise HTTPException(status_code=404, detail="Argument not found")
+
+    db.delete(argument)
+    db.commit()
